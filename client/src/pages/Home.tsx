@@ -1,25 +1,71 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
-
 /**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Best Practices, Design Guide and Common Pitfalls
+ * ═══════════════════════════════════════════════════════════════
+ * Home — Orb Visual System 主页面
+ * Design: "Dark Matter Observatory"
+ * 全屏沉浸式3D Orb + 底部控制面板
+ * ═══════════════════════════════════════════════════════════════
  */
+import { useState, useCallback } from 'react';
+import OrbVisualizer from '@/components/OrbVisualizer';
+import ControlPanel from '@/components/ControlPanel';
+import StateLabel from '@/components/StateLabel';
+import StarDust from '@/components/StarDust';
+import { useAudioEngine } from '@/hooks/useAudioEngine';
+import { useAgentState } from '@/hooks/useAgentState';
+import type { VisualStrategyType } from '@/lib/types/models';
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const [strategy, setStrategy] = useState<VisualStrategyType>('orb-shader');
+  const { audioFeatures, startEngine, stopEngine, status: audioStatus } = useAudioEngine();
+  const { agentState, setAgentState, animationParams } = useAgentState('idle');
+
+  const handleToggleAudio = useCallback(() => {
+    if (audioStatus === 'running') {
+      stopEngine();
+    } else {
+      startEngine();
+    }
+  }, [audioStatus, startEngine, stopEngine]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
+    <div className="min-h-screen w-full bg-black relative overflow-hidden">
+      {/* Background star dust */}
+      <StarDust />
+
+      {/* Subtle radial gradient behind orb */}
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background: `radial-gradient(ellipse 60% 50% at 50% 50%, ${animationParams.colors[0]}08 0%, transparent 70%)`,
+          transition: 'background 2s ease',
+        }}
+      />
+
+      {/* 3D Orb — full screen */}
+      <OrbVisualizer
+        strategy={strategy}
+        audioFeatures={audioFeatures}
+        animationParams={animationParams}
+        className="fixed inset-0 w-full h-full"
+      />
+
+      {/* State label */}
+      <StateLabel
+        agentState={agentState}
+        strategy={strategy}
+        volume={audioFeatures.volume}
+      />
+
+      {/* Control panel */}
+      <ControlPanel
+        agentState={agentState}
+        onAgentStateChange={setAgentState}
+        strategy={strategy}
+        onStrategyChange={setStrategy}
+        audioStatus={audioStatus}
+        onToggleAudio={handleToggleAudio}
+        volume={audioFeatures.volume}
+      />
     </div>
   );
 }

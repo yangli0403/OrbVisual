@@ -1,0 +1,8 @@
+node_modules
+dist
+test-reports
+.github
+*.md
+!README.md
+.manus-logs
+ideas.md
